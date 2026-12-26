@@ -63,4 +63,56 @@ class UserTest {
         }
     }
 
+    @Test
+    fun `이름이 정확히 100자이면 유저를 생성할 수 있다`() {
+        val user = User.create(name = "가".repeat(100), email = "test@example.com")
+
+        assertEquals(100, user.name.length)
+    }
+
+    @Test
+    fun `이름이 101자이면 예외가 발생한다`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            User.create(name = "가".repeat(101), email = "test@example.com")
+        }
+    }
+
+    @Test
+    fun `이름 앞뒤 공백은 길이에 포함되지 않는다`() {
+        val user = User.create(
+            name = "  " + "가".repeat(100) + "  ",
+            email = "test@example.com"
+        )
+
+        assertEquals(100, user.name.length)
+    }
+
+    @Test
+    fun `이메일이 정확히 255자이면 유저를 생성할 수 있다`() {
+        // 243 + "@example.com"(12자) = 255자
+        val user = User.create(name = "김수형", email = "a".repeat(243) + "@example.com")
+
+        assertEquals(255, user.email.length)
+    }
+
+    @Test
+    fun `이메일이 256자이면 예외가 발생한다`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            User.create(name = "김수형", email = "a".repeat(244) + "@example.com")
+        }
+    }
+
+    @Test
+    fun `이메일은 소문자로 정규화되어 저장된다`() {
+        val user = User.create(name = "김수형", email = "HongGilDong@Example.COM")
+
+        assertEquals("honggildong@example.com", user.email)
+    }
+
+    @Test
+    fun `공백과 대문자가 섞인 이메일도 정규화된다`() {
+        val user = User.create(name = "김수형", email = "  HONG@Example.com  ")
+
+        assertEquals("hong@example.com", user.email)
+    }
 }
