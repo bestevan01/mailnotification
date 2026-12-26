@@ -68,4 +68,16 @@ class UserPersistenceAdapterTest {
         assertTrue(result.contains(user1))
         assertTrue(result.contains(user2))
     }
+
+    @Test
+    fun `save한 이메일로 existsByEmail을 호출하면 true를 반환한다`() {
+        val user = User(UUID.randomUUID(), "김수형", "test@example.com")
+        adapter.save(user)
+        assertTrue(adapter.existsByEmail("test@example.com"))
+    }
+
+    @Test
+    fun `저장되지 않은 이메일로 existsByEmail을 호출하면 false를 반환한다`() {
+        assertFalse(adapter.existsByEmail("none@example.com"))
+    }
 }

@@ -20,4 +20,8 @@ class UserPersistenceAdapter(
     override fun findAll(): List<User> {
         return userJpaRepository.findAll().map { it.toDomain() }
     }
+
+    override fun existsByEmail(email: String): Boolean {
+        return userJpaRepository.existsByEmail(email)
+    }
 }

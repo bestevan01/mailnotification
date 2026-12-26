@@ -7,4 +7,5 @@ interface UserRepositoryPort {
     fun save(user: User): User
     fun findById(id: UUID): User?
     fun findAll(): List<User>
+    fun existsByEmail(email: String): Boolean
 }

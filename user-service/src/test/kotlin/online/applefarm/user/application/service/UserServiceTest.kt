@@ -23,6 +23,7 @@ class UserServiceTest {
 
         every { userRepositoryPort.save(capture(savedUserSlot)) } answers { savedUserSlot.captured }
         every { applicationEventPublisher.publishEvent(capture(eventSlot)) } just runs
+        every { userRepositoryPort.existsByEmail("test@example.com") } returns false
 
         val result = userService.createUser(command)
 
@@ -72,11 +73,24 @@ class UserServiceTest {
     @Test
     fun `DB 저장 실패 시 내부 이벤트가 발행되지 않는다`() {
         every { userRepositoryPort.save(any()) } throws RuntimeException("DB error")
+        every { userRepositoryPort.existsByEmail("test@example.com") } returns false
 
         assertThrows(RuntimeException::class.java) {
             userService.createUser(CreateUserCommand(name = "김수형", email = "test@example.com"))
         }
 
+        verify(exactly = 0) { applicationEventPublisher.publishEvent(any()) }
+    }
+
+    @Test
+    fun `이미 사용 중인 이메일이면 저장하지 않고 예외가 발생한다`() {
+        every { userRepositoryPort.existsByEmail("test@example.com") } returns true
+
+        assertThrows(IllegalArgumentException::class.java) {
+            userService.createUser(CreateUserCommand(name = "김수형", email = "test@example.com"))
+        }
+
+        verify(exactly = 0) { userRepositoryPort.save(any()) }
         verify(exactly = 0) { applicationEventPublisher.publishEvent(any()) }
     }
 }

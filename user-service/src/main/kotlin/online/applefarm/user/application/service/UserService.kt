@@ -18,6 +18,11 @@ class UserService(
     @Transactional
     override fun createUser(command: CreateUserCommand): User {
         val newUser = User.create(name = command.name, email = command.email)
+
+        if (userRepositoryPort.existsByEmail(newUser.email)) {
+            throw IllegalArgumentException("이미 사용 중인 이메일입니다.")
+        }
+
         val savedUser = userRepositoryPort.save(newUser)
 
         // DB 트랜잭션 커밋 이후에만 RabbitMQ로 발행되도록 내부 이벤트 발행

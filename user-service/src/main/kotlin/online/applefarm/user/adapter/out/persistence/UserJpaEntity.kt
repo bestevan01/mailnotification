@@ -7,7 +7,7 @@ import jakarta.persistence.Table
 import online.applefarm.user.domain.model.User
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
-import java.util.UUID
+import java.util.*
 
 @Entity
 @Table(name = "users")
@@ -20,7 +20,7 @@ class UserJpaEntity(
     @Column(nullable = false, length = 100)
     val name: String,
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 255, unique = true)
     val email: String
 ) {
     fun toDomain(): User = User(
