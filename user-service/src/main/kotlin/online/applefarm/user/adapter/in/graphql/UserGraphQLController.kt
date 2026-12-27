@@ -30,7 +30,12 @@ class UserGraphQLController(
 
     @QueryMapping
     fun findUser(@Argument userId: String): User? {
-        return userUseCase.findUserById(UUID.fromString(userId))
+        val uuid = try {
+            UUID.fromString(userId)
+        } catch (e: IllegalArgumentException) {
+            throw IllegalArgumentException("유효하지 않은 userId 형식입니다: $userId")
+        }
+        return userUseCase.findUserById(uuid)
     }
 
     @QueryMapping

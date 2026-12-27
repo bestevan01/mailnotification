@@ -4,11 +4,13 @@ import io.mockk.every
 import online.applefarm.user.application.port.`in`.CreateUserCommand
 import online.applefarm.user.application.port.`in`.UserUseCase
 import online.applefarm.user.domain.model.User
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.graphql.tester.AutoConfigureGraphQlTester
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
+import org.springframework.graphql.execution.ErrorType
 import org.springframework.graphql.test.tester.GraphQlTester
 import org.springframework.test.context.TestPropertySource
 import java.util.*
@@ -142,4 +144,48 @@ class UserGraphQLIntegrationTest {
             .entityList(Map::class.java)
             .hasSize(2)
     }
+
+    @Test
+    fun `중복 이메일 등 IllegalArgumentException은 BAD_REQUEST로 응답한다`() {
+        every { userUseCase.createUser(any()) } throws
+                IllegalArgumentException("이미 사용 중인 이메일입니다.")
+
+        graphQlTester.document(
+            """
+        mutation {
+            createUser(input: { name: "홍길동", email: "hong@example.com" }) {
+                userId
+            }
+        }
+        """.trimIndent()
+        )
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                assertEquals("이미 사용 중인 이메일입니다.", errors[0].message)
+                assertEquals(ErrorType.BAD_REQUEST, errors[0].errorType)
+            }
+    }
+
+    @Test
+    fun `잘못된 UUID 형식의 findUser도 BAD_REQUEST로 응답한다`() {
+        graphQlTester.document(
+            """
+        query {
+            findUser(userId: "not-a-uuid") {
+                userId
+            }
+        }
+        """.trimIndent()
+        )
+            .execute()
+            .errors()
+            .satisfy { errors ->
+                assertEquals(1, errors.size)
+                assertEquals("유효하지 않은 userId 형식입니다: not-a-uuid", errors[0].message)
+                assertEquals(ErrorType.BAD_REQUEST, errors[0].errorType)
+            }
+    }
+
 }
